@@ -5,14 +5,16 @@ cd "$(dirname "$0")/.."
 out="${1:-_site}"
 rm -rf "$out"
 mkdir -p "$out/vendor"
-cp index.html styles.css app.js "$out/"
-cp vendor/pdf-lib.min.js "$out/vendor/pdf-lib.min.js"
+cp index.html styles.css app.js epub.js "$out/"
+cp vendor/pdf-lib.min.js vendor/fflate.min.js "$out/vendor/"
 test -s "$out/index.html"
 test -s "$out/app.js"
+test -s "$out/epub.js"
 test -s "$out/styles.css"
 test -s "$out/vendor/pdf-lib.min.js"
-if grep -q 'sourceMappingURL' "$out/vendor/pdf-lib.min.js"; then
-  echo "pdf-lib must not reference a source map." >&2
+test -s "$out/vendor/fflate.min.js"
+if grep -q 'sourceMappingURL' "$out/vendor/pdf-lib.min.js" "$out/vendor/fflate.min.js"; then
+  echo "Vendor scripts must not reference a source map." >&2
   exit 1
 fi
 matches="$(grep -RInE --exclude='pdf-lib.min.js' 'https?://' "$out" || true)"

@@ -237,6 +237,10 @@ body.is-busy .drop {
   text-underline-offset: 3px;
 }
 
+#whole { margin-top: 16px; }
+
+#whole .hint { margin: 12px 0 0; }
+
 .fields {
   display: grid;
   gap: 14px;
