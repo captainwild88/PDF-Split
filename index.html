@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Split a PDF in your browser. Your file is never uploaded.">
+  <meta name="description" content="Split a PDF, or turn an EPUB into a PDF, in your browser. Your file is never uploaded.">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
   <title>PDF Split</title>
@@ -14,7 +14,7 @@
   <main id="app">
     <header>
       <h1>PDF Split</h1>
-      <p class="lede">Keep the pages you need, then download a smaller PDF.</p>
+      <p class="lede">Keep the pages you need from a PDF. You can also turn an EPUB into a PDF here.</p>
       <p class="privacy">Your file never leaves this browser. It is not uploaded, and nothing is tracked.</p>
     </header>
 
@@ -25,10 +25,10 @@
     </div>
 
     <label class="drop" id="drop">
-      <input id="file" class="file-input" type="file" accept="application/pdf,.pdf">
-      <span class="drop-title">Drop a PDF here</span>
+      <input id="file" class="file-input" type="file" accept=".pdf,.epub,application/pdf,application/epub+zip">
+      <span class="drop-title">Drop a PDF or EPUB here</span>
       <span class="drop-sub">or</span>
-      <span class="drop-cta">Choose a PDF</span>
+      <span class="drop-cta">Choose a file</span>
     </label>
 
     <section id="workspace" hidden>
@@ -37,7 +37,12 @@
         <p id="filesize" class="meta"></p>
         <p id="pagecount" class="meta"></p>
         <p id="extra" class="hint"></p>
-        <button type="button" id="change" class="text-button">Choose a different PDF</button>
+        <button type="button" id="change" class="text-button">Choose a different file</button>
+      </div>
+
+      <div id="whole" hidden>
+        <button type="button" id="download-whole" class="primary">Download the whole PDF</button>
+        <p class="hint">Or keep only some pages.</p>
       </div>
 
       <div class="fields">
@@ -64,14 +69,16 @@
   </main>
 
   <div id="overlay" class="overlay" hidden>
-    <p>Drop the PDF to split it</p>
+    <p>Drop the PDF or EPUB to open it</p>
   </div>
 
   <noscript>
-    <p class="noscript">This page needs JavaScript to split a PDF. The file would still stay on your device.</p>
+    <p class="noscript">This page needs JavaScript. The file would still stay on your device.</p>
   </noscript>
 
   <script src="vendor/pdf-lib.min.js"></script>
+  <script src="vendor/fflate.min.js"></script>
+  <script src="epub.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

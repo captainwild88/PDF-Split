@@ -15,6 +15,8 @@
   var startInput = document.getElementById("start");
   var endInput = document.getElementById("end");
   var summaryEl = document.getElementById("summary");
+  var wholeWrap = document.getElementById("whole");
+  var downloadWholeBtn = document.getElementById("download-whole");
   var downloadBtn = document.getElementById("download");
   var restBtn = document.getElementById("download-rest");
   var errorEl = document.getElementById("error");
@@ -28,7 +30,10 @@
     doc: null,
     file: null,
     pageCount: 0,
-    extraNote: ""
+    extraNote: "",
+    origin: "pdf",
+    wholeBytes: null,
+    wholeName: ""
   };
   var busy = false;
   var loadToken = 0;
@@ -55,6 +60,7 @@
   endInput.addEventListener("input", onFieldsChanged);
   startInput.addEventListener("keydown", onFieldKeydown);
   endInput.addEventListener("keydown", onFieldKeydown);
+  downloadWholeBtn.addEventListener("click", function () { downloadWhole(); });
   downloadBtn.addEventListener("click", function () { downloadKept(); });
   restBtn.addEventListener("click", function () { downloadRest(); });
 
@@ -102,70 +108,126 @@
       for (var i = 0; i < fileList.length; i += 1) files.push(fileList[i]);
     }
     if (!files.length) {
-      setError("No file was received. Choose a .pdf file.");
+      setError("No file was received. Choose a .pdf or .epub file.");
       return;
     }
     loadFile(files[0], files.length > 1);
   }
 
-  function loadFile(file, usedFirstOfMany) {
-    var token = ++loadToken;
-    busy = false;
+  function resetForLoad() {
+    busy = true;
     state.doc = null;
     state.file = null;
     state.pageCount = 0;
     state.extraNote = "";
+    state.origin = "pdf";
+    state.wholeBytes = null;
+    state.wholeName = "";
     startInput.value = "";
     endInput.value = "";
     lastResult = { ok: false, quiet: "Enter the first page you want to keep." };
     clearError();
     clearStatus();
     render();
+  }
+
+  function finishLoaded(doc, displayName, size, note) {
+    var pageCount = doc.getPageCount();
+    if (!pageCount) {
+      busy = false;
+      clearProgress();
+      setError('"' + displayName + '" has no pages to split.');
+      render();
+      return;
+    }
+    state.doc = doc;
+    state.file = { name: displayName, size: size };
+    state.pageCount = pageCount;
+    state.extraNote = note || "";
+    lastResult = currentRange(false);
+    busy = false;
+    clearProgress();
+    render();
+    if (state.origin !== "epub") startInput.focus();
+  }
+
+  function loadFile(file, usedFirstOfMany) {
+    var token = ++loadToken;
+    resetForLoad();
     setProgress("Reading " + file.name + " (" + formatBytes(file.size) + ")…", 0);
 
     readArrayBuffer(file, function (ratio) {
       if (token !== loadToken) return;
       setProgress("Reading " + file.name + " (" + formatBytes(file.size) + ")…", ratio);
     }).then(function (buffer) {
-      if (token !== loadToken) return null;
-      if (!hasPdfHeader(buffer)) {
-        clearProgress();
-        setError('"' + file.name + '" is not a PDF. Please choose a .pdf file.');
-        return null;
-      }
-      setProgress("Opening the PDF…", null);
-      return yieldPaint().then(function () {
-        if (token !== loadToken) return null;
-        return PDFDocument.load(buffer).then(
-          function (doc) { return doc; },
-          function (err) {
-            if (token !== loadToken) return null;
-            clearProgress();
-            setError(loadErrorMessage(file.name, err));
-            return null;
-          }
-        );
-      });
-    }).then(function (doc) {
-      if (!doc || token !== loadToken) return;
-      var pageCount = doc.getPageCount();
-      if (!pageCount) {
-        clearProgress();
-        setError('"' + file.name + '" has no pages to split.');
-        return;
-      }
-      state.doc = doc;
-      state.file = { name: file.name, size: file.size };
-      state.pageCount = pageCount;
-      state.extraNote = usedFirstOfMany ? "Only the first file was used." : "";
-      lastResult = currentRange(false);
+      if (token !== loadToken) return;
+      if (hasPdfHeader(buffer)) return openPdf(buffer, file, token, usedFirstOfMany);
+      if (hasZipHeader(buffer) && looksLikeEpub(file)) return openEpub(buffer, file, token, usedFirstOfMany);
+      busy = false;
       clearProgress();
+      setError(rejectMessage(file));
       render();
-      startInput.focus();
     }).catch(function () {
       if (token !== loadToken) return;
+      busy = false;
       clearProgress();
-      setError('"' + file.name + '" could not be read. It may be damaged or not a real PDF.');
+      setError('"' + file.name + '" could not be read. It may be damaged.');
+      render();
+    });
+  }
+
+  function openPdf(buffer, file, token, usedFirstOfMany) {
+    setProgress("Opening the PDF…", null);
+    return yieldPaint().then(function () {
+      if (token !== loadToken) return null;
+      return PDFDocument.load(buffer);
+    }).then(function (doc) {
+      if (!doc || token !== loadToken) return;
+      var note = usedFirstOfMany ? "Only the first file was used." : "";
+      finishLoaded(doc, file.name, file.size, note);
+    }).catch(function (err) {
+      if (token !== loadToken) return;
+      busy = false;
+      clearProgress();
+      setError(loadErrorMessage(file.name, err));
+      render();
+    });
+  }
+
+  function openEpub(buffer, file, token, usedFirstOfMany) {
+    if (!window.EpubToPdf) {
+      busy = false;
+      clearProgress();
+      setError("This page did not finish loading. Refresh it and try again.");
+      render();
+      return null;
+    }
+    setProgress("Opening the EPUB…", null);
+    return yieldPaint().then(function () {
+      if (token !== loadToken) return null;
+      return window.EpubToPdf.convert(buffer, {
+        cancelled: function () { return token !== loadToken; },
+        progress: function (label, ratio) {
+          if (token !== loadToken) return null;
+          setProgress(label, ratio);
+          return yieldPaint();
+        }
+      });
+    }).then(function (result) {
+      if (!result || token !== loadToken) return;
+      state.origin = "epub";
+      state.wholeBytes = result.bytes;
+      state.wholeName = safeBase(file.name) + ".pdf";
+      var note = "Converted from \"" + file.name + "\" in this browser. This is a simple reading copy, not the original page layout.";
+      if (result.skippedImages) note += " Some pictures were left out.";
+      if (usedFirstOfMany) note += " Only the first file was used.";
+      finishLoaded(result.doc, state.wholeName, result.bytes.length, note);
+    }).catch(function (err) {
+      if (token !== loadToken) return;
+      busy = false;
+      clearProgress();
+      setError(epubErrorMessage(file.name, err));
+      render();
     });
   }
 
@@ -181,6 +243,12 @@
     if (event.key !== "Enter") return;
     event.preventDefault();
     downloadKept();
+  }
+
+  function downloadWhole() {
+    if (busy || !state.wholeBytes) return;
+    clearError();
+    saveBytes(state.wholeBytes, state.wholeName);
   }
 
   function downloadKept() {
@@ -233,10 +301,32 @@
   }
 
   function pagesToPdf(src, indices) {
+    var PDFObjectCopier = window.PDFLib.PDFObjectCopier;
+    var PDFPage = window.PDFLib.PDFPage;
+    var chunk = 20;
     return PDFDocument.create().then(function (out) {
-      return out.copyPages(src, indices).then(function (copied) {
-        copied.forEach(function (page) { out.addPage(page); });
-        return out.save();
+      return src.flush().then(function () {
+        var copier = PDFObjectCopier.for(src.context, out.context);
+        var srcPages = src.getPages();
+        var total = indices.length;
+
+        function step(start) {
+          var end = Math.min(start + chunk, total);
+          for (var n = start; n < end; n += 1) {
+            var node = copier.copy(srcPages[indices[n]].node);
+            var ref = out.context.register(node);
+            out.addPage(PDFPage.of(node, ref, out));
+          }
+          setProgress("Copying page " + end + " of " + total + "…", end / total);
+          if (end >= total) {
+            setProgress("Finishing the PDF…", 1);
+            return yieldPaint().then(function () { return out.save(); });
+          }
+          return yieldPaint().then(function () { return step(end); });
+        }
+
+        setProgress("Copying page 1 of " + total + "…", null);
+        return yieldPaint().then(function () { return step(0); });
       });
     });
   }
@@ -324,6 +414,8 @@
     var hasDoc = Boolean(state.doc);
     workspace.hidden = !hasDoc;
     dropEl.hidden = hasDoc;
+    wholeWrap.hidden = !(hasDoc && state.origin === "epub");
+    downloadWholeBtn.disabled = busy || !state.wholeBytes;
 
     if (hasDoc) {
       filenameEl.textContent = state.file.name;
@@ -397,6 +489,34 @@
     return false;
   }
 
+  function hasZipHeader(buffer) {
+    if (!buffer || buffer.byteLength < 2) return false;
+    var bytes = new Uint8Array(buffer, 0, 2);
+    return bytes[0] === 0x50 && bytes[1] === 0x4b;
+  }
+
+  function looksLikeEpub(file) {
+    var name = String(file && file.name || "").toLowerCase();
+    var type = String(file && file.type || "").toLowerCase();
+    return name.endsWith(".epub") || type.indexOf("epub") !== -1;
+  }
+
+  function rejectMessage(file) {
+    var name = file && file.name ? file.name : "That file";
+    return '"' + name + '" is not a PDF or an EPUB. Please choose a .pdf or .epub file.';
+  }
+
+  function epubErrorMessage(name, err) {
+    var code = err && err.code;
+    if (code === "protected") {
+      return '"' + name + '" is protected with DRM or FairPlay, so it cannot be converted here.';
+    }
+    if (code === "empty") {
+      return '"' + name + '" has no readable text to turn into a PDF.';
+    }
+    return '"' + name + '" could not be read. It may be damaged, or locked with DRM or FairPlay.';
+  }
+
   function parsePage(raw) {
     var text = String(raw || "").trim();
     if (text === "") return { kind: "empty" };
@@ -450,7 +570,7 @@
 
   function safeBase(filename) {
     var leaf = String(filename || "").split(/[/\\]/).pop() || "";
-    var noExt = leaf.replace(/\.pdf$/i, "");
+    var noExt = leaf.replace(/\.(pdf|epub)$/i, "");
     var cleaned = noExt
       .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "")
       .replace(/\s+/g, " ")
