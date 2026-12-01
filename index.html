@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Split a PDF in your browser. Your file is never uploaded.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+  <title>PDF Split</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4e3a'/%3E%3Cpath fill='%23ffffff' d='M8 7h10l6 6v12H8z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+    <header>
+      <h1>PDF Split</h1>
+      <p class="lede">Keep the pages you need, then download a smaller PDF.</p>
+      <p class="privacy">Your file never leaves this browser. It is not uploaded, and nothing is tracked.</p>
+    </header>
+
+    <p id="error" class="error" role="alert" hidden></p>
+    <p id="status" class="status" role="status" hidden></p>
+    <div id="progress" class="progress" hidden>
+      <div class="track" aria-hidden="true"><div id="bar" class="bar"></div></div>
+    </div>
+
+    <label class="drop" id="drop">
+      <input id="file" class="file-input" type="file" accept="application/pdf,.pdf">
+      <span class="drop-title">Drop a PDF here</span>
+      <span class="drop-sub">or</span>
+      <span class="drop-cta">Choose a PDF</span>
+    </label>
+
+    <section id="workspace" hidden>
+      <div class="filecard">
+        <p id="filename" class="filename"></p>
+        <p id="filesize" class="meta"></p>
+        <p id="pagecount" class="meta"></p>
+        <p id="extra" class="hint"></p>
+        <button type="button" id="change" class="text-button">Choose a different PDF</button>
+      </div>
+
+      <div class="fields">
+        <div class="field">
+          <label for="start">Start page</label>
+          <input id="start" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="7" placeholder="e.g. 3" aria-required="true">
+        </div>
+        <div class="field">
+          <label for="end">End page <span class="optional">(optional)</span></label>
+          <input id="end" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="7" placeholder="Last page">
+        </div>
+      </div>
+      <p id="range-hint" class="hint">Page 1 is the first page. Leave the end page blank to keep through the last page.</p>
+
+      <div id="summary" class="summary" aria-live="polite"></div>
+
+      <div class="actions">
+        <button type="button" id="download" class="primary">Download these pages</button>
+        <button type="button" id="download-rest" class="secondary">Download the other pages</button>
+      </div>
+    </section>
+
+    <p class="footnote">Splitting happens in this browser only. After this page has loaded, the PDF is not sent anywhere.</p>
+  </main>
+
+  <div id="overlay" class="overlay" hidden>
+    <p>Drop the PDF to split it</p>
+  </div>
+
+  <noscript>
+    <p class="noscript">This page needs JavaScript to split a PDF. The file would still stay on your device.</p>
+  </noscript>
+
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
