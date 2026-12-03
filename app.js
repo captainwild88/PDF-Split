@@ -19,6 +19,7 @@
   var downloadWholeBtn = document.getElementById("download-whole");
   var downloadBtn = document.getElementById("download");
   var restBtn = document.getElementById("download-rest");
+  var wordBtn = document.getElementById("download-word");
   var errorEl = document.getElementById("error");
   var statusEl = document.getElementById("status");
   var progressEl = document.getElementById("progress");
@@ -33,7 +34,8 @@
     extraNote: "",
     origin: "pdf",
     wholeBytes: null,
-    wholeName: ""
+    wholeName: "",
+    pdfBytes: null
   };
   var busy = false;
   var loadToken = 0;
@@ -63,6 +65,7 @@
   downloadWholeBtn.addEventListener("click", function () { downloadWhole(); });
   downloadBtn.addEventListener("click", function () { downloadKept(); });
   restBtn.addEventListener("click", function () { downloadRest(); });
+  wordBtn.addEventListener("click", function () { downloadWord(); });
 
   window.addEventListener("dragenter", function (event) {
     if (!isFileDrag(event)) return;
@@ -123,6 +126,7 @@
     state.origin = "pdf";
     state.wholeBytes = null;
     state.wholeName = "";
+    state.pdfBytes = null;
     startInput.value = "";
     endInput.value = "";
     lastResult = { ok: false, quiet: "Enter the first page you want to keep." };
@@ -177,6 +181,7 @@
   }
 
   function openPdf(buffer, file, token, usedFirstOfMany) {
+    state.pdfBytes = new Uint8Array(buffer.slice(0));
     setProgress("Opening the PDF…", null);
     return yieldPaint().then(function () {
       if (token !== loadToken) return null;
@@ -217,6 +222,7 @@
       if (!result || token !== loadToken) return;
       state.origin = "epub";
       state.wholeBytes = result.bytes;
+      state.pdfBytes = result.bytes;
       state.wholeName = safeBase(file.name) + ".pdf";
       var note = "Converted from \"" + file.name + "\" in this browser. This is a simple reading copy, not the original page layout.";
       if (result.skippedImages) note += " Some pictures were left out.";
@@ -281,6 +287,76 @@
     }
     clearError();
     runSplit(result.rest.indices, result.rest.name);
+  }
+
+  function wordRange() {
+    var startParsed = parsePage(startInput.value);
+    var endParsed = parsePage(endInput.value);
+    if (startParsed.kind === "empty" && endParsed.kind === "empty") {
+      return { ok: true, start: 1, end: state.pageCount, full: true };
+    }
+    if (startParsed.kind === "empty") {
+      return {
+        ok: false,
+        field: "start",
+        message: "Enter a start page, or clear both boxes to convert the whole PDF."
+      };
+    }
+    var result = currentRange(true);
+    if (!result.ok) return result;
+    return {
+      ok: true,
+      start: result.start,
+      end: result.end,
+      full: result.start === 1 && result.end === state.pageCount
+    };
+  }
+
+  function downloadWord() {
+    if (busy || !state.doc || !state.pdfBytes) return;
+    var range = wordRange();
+    if (!range.ok) {
+      setError(range.message || "Check the page numbers and try again.");
+      focusField(range.field);
+      return;
+    }
+    if (!window.PdfToWord) {
+      setError("This page did not finish loading. Refresh it and try again.");
+      return;
+    }
+    var token = loadToken;
+    busy = true;
+    clearError();
+    render();
+    var total = range.end - range.start + 1;
+    setProgress("Reading page 1 of " + total + " for Word…", null);
+    var base = safeBase(state.file.name);
+    var filename = range.full ? base + ".docx" : base + "_p" + range.start + "-" + range.end + ".docx";
+    yieldPaint().then(function () {
+      return window.PdfToWord.convert(state.pdfBytes, {
+        start: range.start,
+        end: range.end,
+        title: base,
+        cancelled: function () { return token !== loadToken; },
+        progress: function (label, ratio) {
+          if (token !== loadToken) return null;
+          setProgress(label, ratio);
+          return yieldPaint();
+        }
+      });
+    }).then(function (bytes) {
+      if (!bytes || token !== loadToken) return;
+      saveBytes(bytes, filename, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    }).catch(function (err) {
+      if (token !== loadToken) return;
+      clearProgress();
+      var message = wordErrorMessage(state.file.name, err);
+      if (message) setError(message);
+    }).then(function () {
+      if (token !== loadToken) return;
+      busy = false;
+      render();
+    });
   }
 
   function runSplit(indices, filename) {
@@ -427,6 +503,7 @@
     fillSummary(hasDoc ? result : null);
     downloadBtn.disabled = busy || !hasDoc;
     restBtn.disabled = busy || !hasDoc || !result.ok || !result.rest;
+    wordBtn.disabled = busy || !hasDoc || !state.pdfBytes;
     startInput.disabled = busy;
     endInput.disabled = busy;
     changeBtn.disabled = busy;
@@ -596,8 +673,20 @@
     return "Could not create the new PDF. If the file is very large, this browser may not have enough memory.";
   }
 
-  function saveBytes(bytes, filename) {
-    var blob = new Blob([bytes], { type: "application/pdf" });
+  function wordErrorMessage(name, err) {
+    var code = err && err.code;
+    if (code === "scanned") {
+      return '"' + name + '" looks like a scan, so it cannot be turned into editable text. The pages are pictures, not words.';
+    }
+    if (code === "protected" || /encrypt|password/i.test(String(err && err.message || ""))) {
+      return '"' + name + '" is password-protected, so it cannot be turned into a Word file.';
+    }
+    if (code === "cancelled") return "";
+    return '"' + name + '" could not be turned into a Word file. If it is a scan, there is no text to edit.';
+  }
+
+  function saveBytes(bytes, filename, mimeType) {
+    var blob = new Blob([bytes], { type: mimeType || "application/pdf" });
     var url = URL.createObjectURL(blob);
     var clicker = document.createElement("a");
     clicker.href = url;

@@ -16,8 +16,27 @@ Open the site: https://captainwild88.github.io/PDF-Split/
 4. Enter the end page, or leave it blank to keep through the last page.
 5. Click **Download these pages**. The file is named like `Report_p200-400.pdf`.
 6. To save the pages you cut out, click **Download the other pages**.
+7. To edit the words in Word or Google Docs, click **Download as Word (.docx)**. Leave Start blank for the whole PDF, or set a page range first.
 
 Password-protected PDFs cannot be opened. Remove the password first, then try again.
+
+## Word files
+
+**Download as Word** reads the text in the PDF and saves an editable `.docx`. It runs in your browser. The PDF is not uploaded.
+
+What you keep:
+
+- The words, in reading order, joined into paragraphs instead of one line per visual line.
+- Headings, when the type is clearly larger than the body text.
+- A page break between PDF pages, so a long book stays in page-sized chunks.
+
+What you do not keep:
+
+- The original layout, columns, fonts, headers, and footers as design. A running header or a page number may show up as its own short paragraph.
+- Pictures. This makes a text document, not a copy of the page.
+- Scanned pages. If the PDF is only a picture of the paper, there is no text layer to edit. The page tells you that instead of downloading a blank file.
+
+Text is pulled out with [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38, which is included in the site. The Word file is built on your device.
 
 ## EPUB files
 
@@ -33,7 +52,7 @@ A PDF that was made for print still splits more faithfully, because those pages 
 
 ## Large files
 
-A text book of about 400 pages is a normal file for this page. While a PDF is split, the status shows "Copying page … of …". The whole file is still held in memory, and splitting needs several times that much free memory. A phone may fail on a picture-heavy file that a computer can open. If the tab freezes, reloads, or runs out of memory, the file is too big for that browser. The work stays on your device.
+A text book of about 400 pages is a normal file for this page. While a PDF is split, the status shows "Copying page … of …". While it is turned into Word, the status shows "Reading page … for Word…". The whole file is still held in memory, and splitting needs several times that much free memory. A phone may fail on a picture-heavy file that a computer can open. If the tab freezes, reloads, or runs out of memory, the file is too big for that browser. The work stays on your device.
 
 ## Privacy
 
