@@ -292,6 +292,10 @@ input[aria-invalid="true"] {
   margin-top: 16px;
 }
 
+.actions .hint {
+  margin: 2px 0 0;
+}
+
 button.primary,
 button.secondary {
   width: 100%;

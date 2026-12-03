@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Split a PDF, or turn an EPUB into a PDF, in your browser. Your file is never uploaded.">
+  <meta name="description" content="Split a PDF, turn an EPUB into a PDF, or save the text as a Word file. Your file is never uploaded.">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'">
   <title>PDF Split</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d4e3a'/%3E%3Cpath fill='%23ffffff' d='M8 7h10l6 6v12H8z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
@@ -14,7 +14,7 @@
   <main id="app">
     <header>
       <h1>PDF Split</h1>
-      <p class="lede">Keep the pages you need from a PDF. You can also turn an EPUB into a PDF here.</p>
+      <p class="lede">Keep the pages you need from a PDF, save the text as a Word file, or turn an EPUB into a PDF.</p>
       <p class="privacy">Your file never leaves this browser. It is not uploaded, and nothing is tracked.</p>
     </header>
 
@@ -62,10 +62,12 @@
       <div class="actions">
         <button type="button" id="download" class="primary">Download these pages</button>
         <button type="button" id="download-rest" class="secondary">Download the other pages</button>
+        <button type="button" id="download-word" class="secondary">Download as Word (.docx)</button>
+        <p class="hint">Leave Start blank for the whole PDF, or set a page range. You get editable text, not a copy of the layout.</p>
       </div>
     </section>
 
-    <p class="footnote">Splitting happens in this browser only. After this page has loaded, the PDF is not sent anywhere.</p>
+    <p class="footnote">Splitting and Word conversion happen in this browser only. After this page has loaded, the file is not sent anywhere.</p>
   </main>
 
   <div id="overlay" class="overlay" hidden>
@@ -80,5 +82,6 @@
   <script src="vendor/fflate.min.js"></script>
   <script src="epub.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="word.js"></script>
 </body>
 </html>
