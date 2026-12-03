@@ -22,21 +22,25 @@ Password-protected PDFs cannot be opened. Remove the password first, then try ag
 
 ## Word files
 
-**Download as Word** reads the text in the PDF and saves an editable `.docx`. It runs in your browser. The PDF is not uploaded.
+**Download as Word** builds an editable `.docx` in your browser. Leave Start blank for the whole PDF, or set a page range. The PDF is not uploaded.
 
-What you keep:
+The Word file stays as close as a flowing document can:
 
-- The words, in reading order, joined into paragraphs instead of one line per visual line.
-- Headings, when the type is clearly larger than the body text.
-- A page break between PDF pages, so a long book stays in page-sized chunks.
+- Words stay in reading order and are joined into paragraphs, not one line per visual line.
+- Bold, italic, size, colour, and a matching common font (for example Helvetica becomes Calibri, Times becomes Times New Roman).
+- Headings when the type is clearly larger. Centred and right-aligned lines stay aligned. Extra space between paragraphs is kept. Bullets and simple numbered lines become lists.
+- Pictures embedded in the PDF are included, in reading order, at about their original size.
+- Each Word section uses that PDF page’s size and margins, with a break between pages.
+- A two-column page is read down the left column, then the right. Rows that line up like a grid become a table.
 
-What you do not keep:
+What still will not match:
 
-- The original layout, columns, fonts, headers, and footers as design. A running header or a page number may show up as its own short paragraph.
-- Pictures. This makes a text document, not a copy of the page.
+- Exact placement. Text stays in normal paragraphs so you can edit it in Word or Google Docs. It is not a stack of text boxes.
+- Columns that are more complicated than two, rotated text, and most decorative rules.
+- A running header or a page number may appear as its own short paragraph.
 - Scanned pages. If the PDF is only a picture of the paper, there is no text layer to edit. The page tells you that instead of downloading a blank file.
 
-Text is pulled out with [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38, which is included in the site. The Word file is built on your device.
+Text and pictures are read with [PDF.js](https://mozilla.github.io/pdf.js/) 4.10.38, which is included in the site. The Word file is built on your device.
 
 ## EPUB files
 
